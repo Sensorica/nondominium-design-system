@@ -8,13 +8,13 @@
     "href": "https://github.com/Sensorica/nondominium/milestone/11",
     "state": "open"
   },
-  "measuredAt": "2026-12-13T13:30:07.418Z",
-  "measuredLine": "13 Dec at 08:30",
+  "measuredAt": "2026-12-14T05:06:24.463Z",
+  "measuredLine": "14 Dec at 00:06",
   "timeZone": "America/Toronto",
   "kpis": [
     {
-      "n": "2",
-      "unit": "days",
+      "n": "1",
+      "unit": "day",
       "label": [
         "to the tag, Tuesday 15 December"
       ],
