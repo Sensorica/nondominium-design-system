@@ -8,15 +8,15 @@
     "href": "https://github.com/Sensorica/nondominium/milestone/11",
     "state": "open"
   },
-  "measuredAt": "2026-12-15T16:49:41.975Z",
-  "measuredLine": "15 Dec at 11:49",
+  "measuredAt": "2026-12-16T08:04:04.222Z",
+  "measuredLine": "16 Dec at 03:04",
   "timeZone": "America/Toronto",
   "kpis": [
     {
-      "n": "0",
-      "unit": "days",
+      "n": "1",
+      "unit": "day",
       "label": [
-        "to the tag, Tuesday 15 December"
+        "past the due date, Tuesday 15 December"
       ],
       "src": "milestone 11 due date on GitHub",
       "tone": "bad"
