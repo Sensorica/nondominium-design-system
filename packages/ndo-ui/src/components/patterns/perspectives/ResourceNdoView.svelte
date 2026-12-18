@@ -2,10 +2,15 @@
   import type {
     GroupDescriptor,
     GroupMember,
+    LegalStewardRole,
+    LicenseBinding,
+    LicenseHistoryEntry,
+    LicenseKind,
     NdoDescriptor,
     NdoTransitionHistoryEvent,
     ResourceSpecification,
-    ResourceSpecificationInput
+    ResourceSpecificationInput,
+    StewardshipGrant
   } from '../../../domain/types.js';
   import { getComingNext, type OperationalStateLabel } from '../../../domain/coming-next.js';
   import { formatDate, truncateHash } from '../../../domain/format.js';
@@ -24,6 +29,7 @@
   import NdoButton from '../../primitives/NdoButton.svelte';
   import ComingNextPopup from '../../primitives/ComingNextPopup.svelte';
   import SoonBadge from '../../primitives/SoonBadge.svelte';
+  import LicenseStandingPanel from '../ndo/LicenseStandingPanel.svelte';
 
   type TabId = 'overview' | 'resources' | 'governance' | 'composition' | 'activity';
 
@@ -67,6 +73,21 @@
     oninitiatorjump?: (name: string) => void;
     /** Jump to Agent Perspective for a member. */
     onmemberjump?: (member: GroupMember) => void;
+    license?: LicenseBinding | null;
+    licenseHistory?: LicenseHistoryEntry[];
+    steward?: LegalStewardRole | null;
+    grants?: StewardshipGrant[];
+    agentKey?: string | null;
+    agentName?: string | null;
+    onbindlicense?: (kind: LicenseKind, customName: string | null) => void | Promise<void>;
+    onrelicense?: (kind: LicenseKind, customName: string | null) => void | Promise<void>;
+    ondesignate?: (input: {
+      stewards: LegalStewardRole['stewards'];
+      can_initiate: boolean;
+      can_hold_standing: boolean;
+      receive_funds_destination: LegalStewardRole['receive_funds_destination'];
+    }) => void | Promise<void>;
+    onsigngrant?: () => void | Promise<void>;
   }
 
   let {
@@ -93,7 +114,17 @@
     oncreateinstance,
     initialTab = 'overview',
     oninitiatorjump,
-    onmemberjump
+    onmemberjump,
+    license = null,
+    licenseHistory = [],
+    steward = null,
+    grants = [],
+    agentKey = null,
+    agentName = null,
+    onbindlicense,
+    onrelicense,
+    ondesignate,
+    onsigngrant
   }: Props = $props();
 
   let tab = $state<TabId>(initialTab);
@@ -300,6 +331,21 @@
         {/if}
       </div>
     </div>
+    <LicenseStandingPanel
+      nature={descriptor.resource_nature}
+      regime={descriptor.property_regime}
+      ndoHash={descriptor.hash}
+      binding={license}
+      history={licenseHistory}
+      {steward}
+      {grants}
+      {agentKey}
+      {agentName}
+      onbind={onbindlicense}
+      {onrelicense}
+      {ondesignate}
+      {onsigngrant}
+    />
   {/if}
 
   {#if showJoinPanel}

@@ -10,10 +10,26 @@
     LifecycleTransitionModal,
     MOCK_NDOS,
     MOCK_LOBBY_PROFILE,
+    MOCK_AGENT_KEYS,
+    MOCK_AGENT_NAMES,
+    MOCK_LICENSE_BY_NDO,
+    MOCK_LICENSE_HISTORY,
     getMockInitiatorName,
     getMockGroups,
     applyMockNdoGroupAssociations,
-    getAssociatedGroupIds
+    getAssociatedGroupIds,
+    canBind,
+    canRelicense,
+    grantTermsHash,
+    licenseLabel,
+    makeLicenseBinding,
+    type LegalStewardRef,
+    type LegalStewardRole,
+    type LicenseBinding,
+    type LicenseHistoryEntry,
+    type LicenseKind,
+    type SettlementDestination,
+    type StewardshipGrant
   } from '@nondominium/ndo-ui';
 
   const hash = $derived(
@@ -28,6 +44,105 @@
   let showTransitionModal = $state(false);
   let associateMessage = $state<string | null>(null);
   let joined = $state(false);
+  let licenses = $state<Record<string, LicenseBinding>>({ ...MOCK_LICENSE_BY_NDO });
+  let licenseHistory = $state<Record<string, LicenseHistoryEntry[]>>({ ...MOCK_LICENSE_HISTORY });
+  let stewards = $state<Record<string, LegalStewardRole>>({});
+  let grants = $state<Record<string, StewardshipGrant[]>>({});
+
+  function bindHere(kind: LicenseKind, customName: string | null) {
+    const check = canBind(descriptor.resource_nature, descriptor.property_regime, kind);
+    if (!check.ok) throw new Error(check.reason ?? 'That license cannot be bound.');
+    const binding = makeLicenseBinding({
+      ndoHash: descriptor.hash,
+      kind,
+      customName,
+      boundBy: MOCK_AGENT_KEYS.lynn,
+      coverageExplicit: true
+    });
+    licenses = { ...licenses, [descriptor.hash]: binding };
+    licenseHistory = {
+      ...licenseHistory,
+      [descriptor.hash]: [
+        ...(licenseHistory[descriptor.hash] ?? []),
+        {
+          from_kind: null,
+          to_kind: kind,
+          from_label: 'Unbound',
+          to_label: licenseLabel(kind, customName),
+          agent: MOCK_AGENT_NAMES.lynn,
+          at: binding.bound_at
+        }
+      ]
+    };
+  }
+
+  function relicenseHere(kind: LicenseKind, customName: string | null) {
+    const current = licenses[descriptor.hash];
+    if (!current) throw new Error('No license is bound.');
+    const check = canRelicense(
+      current.kind,
+      kind,
+      descriptor.resource_nature,
+      descriptor.property_regime
+    );
+    if (!check.ok) throw new Error(check.reason ?? 'That license change is not allowed.');
+    const binding = makeLicenseBinding({
+      ndoHash: descriptor.hash,
+      kind,
+      customName,
+      boundBy: current.bound_by,
+      coverageExplicit: true
+    });
+    licenses = { ...licenses, [descriptor.hash]: binding };
+    licenseHistory = {
+      ...licenseHistory,
+      [descriptor.hash]: [
+        ...(licenseHistory[descriptor.hash] ?? []),
+        {
+          from_kind: current.kind,
+          to_kind: kind,
+          from_label: licenseLabel(current.kind, current.custom_name),
+          to_label: licenseLabel(kind, customName),
+          agent: MOCK_AGENT_NAMES.lynn,
+          at: binding.bound_at
+        }
+      ]
+    };
+  }
+
+  function designateHere(input: {
+    stewards: LegalStewardRef;
+    can_initiate: boolean;
+    can_hold_standing: boolean;
+    receive_funds_destination: SettlementDestination;
+  }) {
+    stewards = {
+      ...stewards,
+      [descriptor.hash]: {
+        ndo_identity_hash: descriptor.hash,
+        ...input,
+        designated_by: MOCK_AGENT_KEYS.lynn,
+        designated_at: Date.now() * 1000
+      }
+    };
+  }
+
+  function signHere() {
+    const steward = stewards[descriptor.hash];
+    if (!steward) {
+      throw new Error('Designate a legal steward and a settlement destination before signing a grant.');
+    }
+    const grant: StewardshipGrant = {
+      ndo_identity_hash: descriptor.hash,
+      contribution_hashes: [],
+      author: MOCK_AGENT_NAMES.lynn,
+      grant_terms_hash: grantTermsHash(),
+      legal_steward: steward.stewards,
+      settlement_destination: steward.receive_funds_destination,
+      signed_at: Date.now() * 1000
+    };
+    grants = { ...grants, [descriptor.hash]: [...(grants[descriptor.hash] ?? []), grant] };
+  }
 
   async function handleAssociate(groupIds: string[]) {
     applyMockNdoGroupAssociations(descriptor.hash, groupIds);
@@ -83,5 +198,15 @@
         event_hash: 'uhC0keventHashExample001'
       }
     ]}
+    license={licenses[descriptor.hash] ?? null}
+    licenseHistory={licenseHistory[descriptor.hash] ?? []}
+    steward={stewards[descriptor.hash] ?? null}
+    grants={grants[descriptor.hash] ?? []}
+    agentKey={MOCK_AGENT_KEYS.lynn}
+    agentName={MOCK_AGENT_NAMES.lynn}
+    onbindlicense={bindHere}
+    onrelicense={relicenseHere}
+    ondesignate={designateHere}
+    onsigngrant={signHere}
   />
 </AppShell>

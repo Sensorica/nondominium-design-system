@@ -1,3 +1,4 @@
+import { canBind } from './license.js';
 import { getArchetype } from './wizard-archetypes.js';
 import { getGovernanceTemplatesForNdo } from './governance-templates.js';
 import {
@@ -208,7 +209,7 @@ export function alignRefinementToNature(
   const property_regime = regimes.includes(refinement.property_regime)
     ? refinement.property_regime
     : (regimes[0] ?? refinement.property_regime);
-  return withCoherentScope({
+  const next: WizardRefinementState = withCoherentScope({
     ...refinement,
     rivalry,
     property_regime,
@@ -216,6 +217,14 @@ export function alignRefinementToNature(
     subtraction: rivalry === 'Rivalrous' ? (refinement.subtraction ?? null) : null,
     regime_not_sure: regimes.includes(refinement.property_regime) ? refinement.regime_not_sure : false
   });
+  if (
+    next.license_kind &&
+    !canBind(nature, next.property_regime, next.license_kind).ok
+  ) {
+    next.license_kind = null;
+    next.license_custom_name = null;
+  }
+  return next;
 }
 
 /** A source type sets Layer 0 nature: ecological sources are physical, knowledge and social commons are digital. */
@@ -336,6 +345,13 @@ export function buildWizardResult(
     ...(kernel.unique_id?.trim() ? { unique_id: kernel.unique_id.trim() } : {}),
     ...(kernel.max_concurrent_users != null
       ? { max_concurrent_users: kernel.max_concurrent_users }
+      : {}),
+    ...(synced.license_kind &&
+    canBind(kernel.resource_nature, synced.property_regime, synced.license_kind).ok
+      ? {
+          license_kind: synced.license_kind,
+          license_custom_name: synced.license_custom_name ?? null
+        }
       : {})
   };
 
@@ -426,6 +442,13 @@ export function validateRefinement(
     if (refinement.source_profile.stewarded_by.length === 0) {
       return 'At least one steward is required for a Source-NDO.';
     }
+  }
+  if (refinement.license_kind) {
+    if (refinement.license_kind === 'Custom' && !refinement.license_custom_name?.trim()) {
+      return 'Name the custom license, or leave the license unbound.';
+    }
+    const license = canBind(nature, refinement.property_regime, refinement.license_kind);
+    if (!license.ok) return license.reason;
   }
   return null;
 }

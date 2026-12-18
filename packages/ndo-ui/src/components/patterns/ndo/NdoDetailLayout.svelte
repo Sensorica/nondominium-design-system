@@ -1,8 +1,13 @@
 <script lang="ts">
   import type {
     GroupDescriptor,
+    LegalStewardRole,
+    LicenseBinding,
+    LicenseHistoryEntry,
+    LicenseKind,
     NdoDescriptor,
-    NdoTransitionHistoryEvent
+    NdoTransitionHistoryEvent,
+    StewardshipGrant
   } from '../../../domain/types.js';
   import { truncateHash } from '../../../domain/format.js';
   import NdoIdentityPanel from './NdoIdentityPanel.svelte';
@@ -14,6 +19,7 @@
   import CompositionTabStub from './CompositionTabStub.svelte';
   import SpecificationTab from './SpecificationTab.svelte';
   import NdoButton from '../../primitives/NdoButton.svelte';
+  import LicenseStandingPanel from './LicenseStandingPanel.svelte';
   import type { NdoSpecificationDraft, SourceProfile } from '../../../domain/types.js';
   import { joinAffordance } from '../../../domain/ndo-membership.js';
 
@@ -46,6 +52,21 @@
     onrefresh?: () => void;
     ontransitionclick?: () => void;
     onassociateclick?: () => void;
+    license?: LicenseBinding | null;
+    licenseHistory?: LicenseHistoryEntry[];
+    steward?: LegalStewardRole | null;
+    grants?: StewardshipGrant[];
+    agentKey?: string | null;
+    agentName?: string | null;
+    onbindlicense?: (kind: LicenseKind, customName: string | null) => void | Promise<void>;
+    onrelicense?: (kind: LicenseKind, customName: string | null) => void | Promise<void>;
+    ondesignate?: (input: {
+      stewards: LegalStewardRole['stewards'];
+      can_initiate: boolean;
+      can_hold_standing: boolean;
+      receive_funds_destination: LegalStewardRole['receive_funds_destination'];
+    }) => void | Promise<void>;
+    onsigngrant?: () => void | Promise<void>;
   }
 
   let {
@@ -73,7 +94,17 @@
     onassociate,
     onrefresh,
     ontransitionclick,
-    onassociateclick
+    onassociateclick,
+    license = null,
+    licenseHistory = [],
+    steward = null,
+    grants = [],
+    agentKey = null,
+    agentName = null,
+    onbindlicense,
+    onrelicense,
+    ondesignate,
+    onsigngrant
   }: Props = $props();
 
   let tab = $state<TabId>(defaultTab);
@@ -249,6 +280,21 @@
       </div>
     </div>
   </div>
+  <LicenseStandingPanel
+    nature={descriptor.resource_nature}
+    regime={descriptor.property_regime}
+    ndoHash={descriptor.hash}
+    binding={license}
+    history={licenseHistory}
+    {steward}
+    {grants}
+    {agentKey}
+    {agentName}
+    onbind={onbindlicense}
+    {onrelicense}
+    {ondesignate}
+    {onsigngrant}
+  />
 {/if}
 
 <NdoIdentityPanel

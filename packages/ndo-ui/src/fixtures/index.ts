@@ -1,4 +1,5 @@
 export { MOCK_NDOS } from './mockNdos.js';
+export { MOCK_LICENSE_BY_NDO, MOCK_LICENSE_HISTORY } from './mockLicenses.js';
 export { MOCK_GROUPS } from './mockGroups.js';
 export {
   MOCK_AGENTS,

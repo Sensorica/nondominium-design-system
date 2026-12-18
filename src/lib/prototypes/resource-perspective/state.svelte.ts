@@ -9,8 +9,15 @@ import {
   getMockGroups,
   layer1GateMessagePlain,
   MOCK_AGENT_NAMES,
+  MOCK_LICENSE_BY_NDO,
+  MOCK_LICENSE_HISTORY,
   MOCK_LOBBY_PROFILE,
   MOCK_NDOS,
+  canBind,
+  canRelicense,
+  grantTermsHash,
+  licenseLabel,
+  makeLicenseBinding,
   resolveScope,
   isSourceNdoDescriptor,
   validateForeshadow,
@@ -20,9 +27,14 @@ import {
   type GroupMember,
   type LifecycleStage,
   type LobbyUserProfile,
+  type LegalStewardRef,
+  type LegalStewardRole,
+  type LicenseKind,
   type NdoDescriptor,
   type NdoInput,
   type NdoTransitionHistoryEvent,
+  type SettlementDestination,
+  type StewardshipGrant,
   type ResourceSpecification,
   type ResourceSpecificationInput
 } from '@nondominium/ndo-ui';
@@ -81,7 +93,11 @@ export const rp = $state({
   /** Layer 1 specs keyed by NDO identity hash. Empty until someone creates one. */
   specs: {} as Record<string, ResourceSpecification[]>,
   /** Cross-perspective jump stack. Cleared on a switcher switch. */
-  trail: [] as NavigationTrailEntry[]
+  trail: [] as NavigationTrailEntry[],
+  licenses: { ...MOCK_LICENSE_BY_NDO },
+  licenseHistory: { ...MOCK_LICENSE_HISTORY },
+  stewards: {} as Record<string, LegalStewardRole>,
+  grants: {} as Record<string, StewardshipGrant[]>
 });
 
 export function pushTrail(entry: NavigationTrailEntry): void {
@@ -166,7 +182,137 @@ export function createNdo(groupId: string, input: NdoInput): string {
   };
   rp.created = [...rp.created, d];
   rp.groups = associateNdoWithGroups(rp.groups, hash, [groupId]);
+  if (input.license_kind) {
+    bindLicense(
+      hash,
+      input.resource_nature,
+      input.property_regime,
+      input.license_kind,
+      input.license_custom_name ?? null,
+      MY_KEY,
+      MOCK_AGENT_NAMES.lynn
+    );
+  }
   return hash;
+}
+
+export function bindLicense(
+  hash: string,
+  nature: string | null,
+  regime: string | null,
+  kind: LicenseKind,
+  customName: string | null,
+  agentKey: string,
+  agentName: string
+): void {
+  if (rp.licenses[hash]) throw new Error('A license is already bound.');
+  const check = canBind(nature, regime, kind);
+  if (!check.ok) throw new Error(check.reason ?? 'That license cannot be bound.');
+  if (kind === 'Custom' && !customName?.trim()) throw new Error('Name the custom license.');
+  const binding = makeLicenseBinding({
+    ndoHash: hash,
+    kind,
+    customName,
+    boundBy: agentKey,
+    coverageExplicit: true
+  });
+  rp.licenses = { ...rp.licenses, [hash]: binding };
+  rp.licenseHistory = {
+    ...rp.licenseHistory,
+    [hash]: [
+      ...(rp.licenseHistory[hash] ?? []),
+      {
+        from_kind: null,
+        to_kind: kind,
+        from_label: 'Unbound',
+        to_label: licenseLabel(kind, customName),
+        agent: agentName,
+        at: binding.bound_at
+      }
+    ]
+  };
+}
+
+export function relicense(
+  hash: string,
+  nature: string | null,
+  regime: string | null,
+  kind: LicenseKind,
+  customName: string | null,
+  agentKey: string,
+  agentName: string
+): void {
+  const current = rp.licenses[hash];
+  if (!current) throw new Error('No license is bound.');
+  if (current.bound_by !== agentKey) {
+    throw new Error('Only the agent who bound the license may change it.');
+  }
+  const check = canRelicense(current.kind, kind, nature, regime);
+  if (!check.ok) throw new Error(check.reason ?? 'That license change is not allowed.');
+  if (kind === 'Custom' && !customName?.trim()) throw new Error('Name the custom license.');
+  const binding = makeLicenseBinding({
+    ndoHash: hash,
+    kind,
+    customName,
+    boundBy: current.bound_by,
+    coverageExplicit: true
+  });
+  rp.licenses = { ...rp.licenses, [hash]: binding };
+  rp.licenseHistory = {
+    ...rp.licenseHistory,
+    [hash]: [
+      ...(rp.licenseHistory[hash] ?? []),
+      {
+        from_kind: current.kind,
+        to_kind: kind,
+        from_label: licenseLabel(current.kind, current.custom_name),
+        to_label: licenseLabel(kind, customName),
+        agent: agentName,
+        at: binding.bound_at
+      }
+    ]
+  };
+}
+
+export function designateSteward(
+  hash: string,
+  input: {
+    stewards: LegalStewardRef;
+    can_initiate: boolean;
+    can_hold_standing: boolean;
+    receive_funds_destination: SettlementDestination;
+  },
+  agentKey: string
+): void {
+  rp.stewards = {
+    ...rp.stewards,
+    [hash]: {
+      ndo_identity_hash: hash,
+      ...input,
+      designated_by: agentKey,
+      designated_at: Date.now() * 1000
+    }
+  };
+}
+
+export function signGrant(hash: string, regime: string | null, agentName: string): void {
+  if (regime !== 'Commons' && regime !== 'Nondominium') {
+    throw new Error('A stewardship grant applies to a Commons or Nondominium NDO.');
+  }
+  const steward = rp.stewards[hash];
+  if (!steward) {
+    throw new Error('Designate a legal steward and a settlement destination before signing a grant.');
+  }
+  const grant: StewardshipGrant = {
+    ndo_identity_hash: hash,
+    contribution_hashes: [],
+    author: agentName,
+    grant_terms_hash: grantTermsHash(),
+    legal_steward: steward.stewards,
+    settlement_destination: steward.receive_funds_destination,
+    signed_at: Date.now() * 1000
+  };
+  rp.grants = { ...rp.grants, [hash]: [...(rp.grants[hash] ?? []), grant] };
 }
 
 export function joinNdo(hash: string): void {

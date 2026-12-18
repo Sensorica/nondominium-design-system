@@ -134,5 +134,29 @@ export const MOCK_NDOS: NdoDescriptor[] = [
       resilience: 0.72,
       complex_interior: true
     }
+  },
+  {
+    hash: 'uhC0kDigitalNondominiumOvn01',
+    name: 'Nondominium Protocol',
+    description: 'Digital protocol NDO already bound to the OVN License. The binding is frozen.',
+    lifecycle_stage: 'Active',
+    resource_nature: 'Digital',
+    property_regime: 'Nondominium',
+    initiator: 'uhCAk2vMp8X3nRwsQzLtYd4uJcFe7gHiKoNbPmVa',
+    created_at: 1710600000000000,
+    successor_ndo_hash: null,
+    hibernation_origin: null
+  },
+  {
+    hash: 'uhC0kDigitalPrivateFirmware01',
+    name: 'Lab Controller Firmware',
+    description: 'Digital firmware under a proprietary license. It can be opened, not closed.',
+    lifecycle_stage: 'Stable',
+    resource_nature: 'Digital',
+    property_regime: 'Private',
+    initiator: 'uhCAk5vMp8X3nRwsQzLtYd4uJcFe7gHiKoNbPmVe',
+    created_at: 1710700000000000,
+    successor_ndo_hash: null,
+    hibernation_origin: null
   }
 ];

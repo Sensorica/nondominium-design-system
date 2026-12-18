@@ -3,6 +3,7 @@
  * Dependent fields are realigned in one reducer so step N cannot leave stale
  * inventoriable / regime state after step N−1 changes.
  */
+import { canBind } from './license.js';
 import { getArchetype } from './wizard-archetypes.js';
 import type {
   NdoArchetypeId,
@@ -193,13 +194,25 @@ export function validateWizardForSubmit(model: WizardModel): string | null {
   const kernelErr = validateKernel(model.kernel);
   if (kernelErr) return kernelErr;
   if (archetype.showRefinement) {
-    return validateRefinement(
+    const refinementErr = validateRefinement(
       model.refinement,
       archetype.isSourceNdo,
       model.kernel.resource_nature,
       archetype.allowedRegimes,
       model.kernel
     );
+    if (refinementErr) return refinementErr;
+  }
+  if (model.refinement.license_kind) {
+    if (model.refinement.license_kind === 'Custom' && !model.refinement.license_custom_name?.trim()) {
+      return 'Name the custom license, or leave the license unbound.';
+    }
+    const license = canBind(
+      model.kernel.resource_nature,
+      model.refinement.property_regime,
+      model.refinement.license_kind
+    );
+    if (!license.ok) return license.reason;
   }
   return null;
 }

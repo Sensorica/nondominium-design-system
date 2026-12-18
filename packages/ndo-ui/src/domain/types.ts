@@ -137,6 +137,9 @@ export interface NdoInput {
   max_concurrent_users?: number | null;
   /** Preselected governance template ids from create/review. */
   governance_rule_ids?: string[];
+  /** Optional license chosen on the create review step. Unset means unbound. */
+  license_kind?: LicenseKind | null;
+  license_custom_name?: string | null;
 }
 
 export interface SourceProfile {
@@ -189,6 +192,9 @@ export interface WizardRefinementState {
   accessibility: Accessibility | null;
   regime_not_sure: boolean;
   source_profile?: SourceProfile | null;
+  /** Optional license chosen on review. Null or unset means unbound. */
+  license_kind?: LicenseKind | null;
+  license_custom_name?: string | null;
 }
 
 export interface SpecFieldValue {
@@ -356,4 +362,74 @@ export interface GroupMember {
   id: string;
   name: string;
   role?: string;
+}
+
+/** License bound to a Digital or Hybrid NDO. OVN License is one kind. */
+export type LicenseKind =
+  | 'OvnLicense'
+  | 'PeerProductionLicense'
+  | 'Copyleft'
+  | 'Permissive'
+  | 'Proprietary'
+  | 'Custom';
+
+export interface LicenseBinding {
+  ndo_identity_hash: string;
+  kind: LicenseKind;
+  /** Set when kind is Custom. */
+  custom_name: string | null;
+  license_id: string;
+  license_version: string;
+  /** Repository metadata. Not an SPDX License List id and not OSI approval. */
+  spdx_id: string | null;
+  /** True when the agent intentionally covered this NDO. Presence alone is not coverage. */
+  coverage_explicit: boolean;
+  bound_by: string;
+  bound_at: number;
+  note: string | null;
+}
+
+export interface LicenseHistoryEntry {
+  from_kind: LicenseKind | null;
+  to_kind: LicenseKind;
+  from_label: string;
+  to_label: string;
+  agent: string;
+  at: number;
+}
+
+export type SettlementDestination =
+  | { kind: 'Agent'; agent: string }
+  | { kind: 'NdoTreasury'; ndo_hash: string }
+  | { kind: 'External'; reference: string };
+
+export type LegalStewardRef =
+  | { kind: 'Custodian'; org_name: string; agent: string | null }
+  | { kind: 'NamedRepresentative'; agent: string }
+  | {
+      kind: 'Dual';
+      custodian_org: string;
+      custodian_agent: string | null;
+      representative: string;
+    };
+
+/** Separable capacities: initiate, hold standing, receive funds. */
+export interface LegalStewardRole {
+  ndo_identity_hash: string;
+  stewards: LegalStewardRef;
+  can_initiate: boolean;
+  can_hold_standing: boolean;
+  receive_funds_destination: SettlementDestination;
+  designated_by: string;
+  designated_at: number;
+}
+
+export interface StewardshipGrant {
+  ndo_identity_hash: string;
+  contribution_hashes: string[];
+  author: string;
+  grant_terms_hash: string;
+  legal_steward: LegalStewardRef;
+  settlement_destination: SettlementDestination;
+  signed_at: number;
 }

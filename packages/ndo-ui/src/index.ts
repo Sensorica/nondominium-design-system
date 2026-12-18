@@ -25,6 +25,7 @@ export * from './domain/vf-actions.js';
 export * from './domain/action-form-spec.js';
 export * from './domain/participation-grammar.js';
 export * from './domain/fulfillment-consent.js';
+export * from './domain/license.js';
 
 
 // Fixtures
@@ -63,6 +64,7 @@ export { default as NdoPreviewPanel } from './components/patterns/wizard/NdoPrev
 
 // NDO detail
 export { default as NdoDetailLayout } from './components/patterns/ndo/NdoDetailLayout.svelte';
+export { default as LicenseStandingPanel } from './components/patterns/ndo/LicenseStandingPanel.svelte';
 export { default as NdoIdentityPanel } from './components/patterns/ndo/NdoIdentityPanel.svelte';
 export { default as ForkNdoModal } from './components/patterns/ndo/ForkNdoModal.svelte';
 export { default as AssociateNdoModal } from './components/patterns/ndo/AssociateNdoModal.svelte';

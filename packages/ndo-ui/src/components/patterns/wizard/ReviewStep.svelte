@@ -5,14 +5,24 @@
   import { getTemplateById } from '../../../domain/governance-templates.js';
   import { SOURCE_TYPE_OPTIONS } from '../../../domain/spec-profiles.js';
   import { recommendedGovernanceRuleIds } from '../../../domain/wizard-state.js';
-  import type { WizardKernelState, WizardRefinementState } from '../../../domain/types.js';
+  import type { LicenseKind, WizardKernelState, WizardRefinementState } from '../../../domain/types.js';
+  import LicenseSpecificField from '../ndo/LicenseSpecificField.svelte';
+  import {
+    canBind,
+    defaultConcreteId,
+    licenseAttaches,
+    licenseKindOrder,
+    licenseLabel,
+    suggestedLicenseKind
+  } from '../../../domain/license.js';
 
   interface Props {
     kernel: WizardKernelState;
     refinement: WizardRefinementState;
+    onrefinement?: (next: WizardRefinementState) => void;
   }
 
-  let { kernel, refinement }: Props = $props();
+  let { kernel, refinement, onrefinement }: Props = $props();
 
   const archetype = $derived(getArchetype(kernel.archetype));
   const implications = $derived(getGovernanceImplications(refinement, kernel.resource_nature));
@@ -20,6 +30,42 @@
   const recommendedLabels = $derived(
     recommendedIds.map((id) => getTemplateById(id)?.label ?? id)
   );
+  const showLicense = $derived(licenseAttaches(kernel.resource_nature));
+  const suggested = $derived(
+    suggestedLicenseKind(kernel.resource_nature, refinement.property_regime)
+  );
+  const licenseOptions = $derived(
+    licenseKindOrder(kernel.resource_nature, refinement.property_regime).map((kind) => ({
+      kind,
+      check: canBind(kernel.resource_nature, refinement.property_regime, kind)
+    }))
+  );
+  let declinedLicense = $state(false);
+
+  function chooseLicense(kind: LicenseKind | '') {
+    if (!onrefinement) return;
+    if (!kind) {
+      declinedLicense = true;
+      onrefinement({ ...refinement, license_kind: null, license_custom_name: null });
+      return;
+    }
+    declinedLicense = false;
+    onrefinement({
+      ...refinement,
+      license_kind: kind,
+      license_custom_name: defaultConcreteId(kind)
+    });
+  }
+
+  $effect(() => {
+    if (!onrefinement || declinedLicense || refinement.license_kind || !suggested) return;
+    onrefinement({
+      ...refinement,
+      license_kind: suggested,
+      license_custom_name: defaultConcreteId(suggested)
+    });
+  });
+
   const sourceTypeLabel = $derived(
     SOURCE_TYPE_OPTIONS.find((option) => option.id === refinement.source_profile?.source_type)?.label ??
       refinement.source_profile?.source_type
@@ -166,6 +212,50 @@
         Nothing is applied yet. After creation, open the Governance tab, select the rules you want,
         and press Apply selected.
       </p>
+    </section>
+  {/if}
+
+  {#if showLicense}
+    <section class="rounded-lg border border-gray-200 bg-white p-4" data-testid="review-license">
+      <h3 class="text-sm font-semibold text-gray-900">License</h3>
+      <p class="mt-1 text-xs text-gray-500">
+        {#if suggested}
+          The OVN License is suggested for a Digital NDO under {refinement.property_regime}. You can
+          choose another license, or leave it unbound.
+        {:else}
+          Optional. Nothing is bound until you choose one.
+        {/if}
+      </p>
+      <label class="mt-3 block text-xs font-medium text-gray-600" for="review-license-kind">
+        License
+      </label>
+      <select
+        id="review-license-kind"
+        class="mt-1 w-full rounded border border-gray-300 bg-white px-2 py-1.5 text-sm text-gray-800"
+        value={refinement.license_kind ?? ''}
+        onchange={(event) => chooseLicense(event.currentTarget.value as LicenseKind | '')}
+      >
+        <option value="">No license yet</option>
+        {#each licenseOptions as option (option.kind)}
+          <option value={option.kind} disabled={!option.check.ok}>
+            {licenseLabel(option.kind)}{option.check.ok ? '' : ` — ${option.check.reason}`}
+          </option>
+        {/each}
+      </select>
+      {#if refinement.license_kind}
+        <LicenseSpecificField
+          kind={refinement.license_kind}
+          value={refinement.license_custom_name}
+          inputId="review-license-custom"
+          onchange={(value) => onrefinement?.({ ...refinement, license_custom_name: value })}
+        />
+      {/if}
+      {#if refinement.license_kind}
+        {@const advisory = canBind(kernel.resource_nature, refinement.property_regime, refinement.license_kind)}
+        {#if advisory.advisory.length}
+          <p class="mt-2 text-xs text-amber-700">{advisory.advisory[0]}</p>
+        {/if}
+      {/if}
     </section>
   {/if}
 

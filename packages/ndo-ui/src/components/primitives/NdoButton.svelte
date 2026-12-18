@@ -8,6 +8,7 @@
     href?: string;
     onclick?: (e: MouseEvent) => void;
     class?: string;
+    testid?: string;
     children?: Snippet;
   }
 
@@ -18,6 +19,7 @@
     href,
     onclick,
     class: className = '',
+    testid,
     children
   }: Props = $props();
 
@@ -32,11 +34,11 @@
 </script>
 
 {#if href}
-  <a {href} class="{base} {variants[variant]} {className}" aria-disabled={disabled || undefined}>
+  <a {href} data-testid={testid} class="{base} {variants[variant]} {className}" aria-disabled={disabled || undefined}>
     {@render children?.()}
   </a>
 {:else}
-  <button {type} {disabled} {onclick} class="{base} {variants[variant]} {className}">
+  <button {type} {disabled} {onclick} data-testid={testid} class="{base} {variants[variant]} {className}">
     {@render children?.()}
   </button>
 {/if}

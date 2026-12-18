@@ -127,7 +127,13 @@
             }}
           />
         {:else if currentStep === 'review'}
-          <ReviewStep {kernel} {refinement} />
+          <ReviewStep
+            {kernel}
+            {refinement}
+            onrefinement={(next) => {
+              model = reduceWizard(model, { type: 'SET_REFINEMENT', refinement: next });
+            }}
+          />
         {/if}
 
         {#if displayError}

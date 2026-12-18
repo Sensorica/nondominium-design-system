@@ -19,7 +19,8 @@ export type ComingNextGroup =
   | 'lifecycle'
   | 'navigation'
   | 'fork'
-  | 'source';
+  | 'source'
+  | 'license';
 
 export interface ComingNextFeature {
   id: string;
@@ -363,8 +364,106 @@ export const COMING_NEXT: Record<string, ComingNextFeature> = {
     summary:
       'Some resources come from a Source, such as a gallon of water from a river. A Source view gathers what is known about it in one place: studies, flow and planned withdrawals, so that everyone looks at the same information.',
     docRef: 'post-mvp/source-ndo-requirements.md'
+  },
+
+  // ── OVN license, Layer 1 and 2 seams ─────────────────────────────────────
+  'ovn-protocol-anchor': {
+    id: 'ovn-protocol-anchor',
+    group: 'license',
+    icon: '🔗',
+    title: 'Protocol NDO link',
+    tooltip: 'Every new NDO will link to the protocol NDO, and every group will anchor it.',
+    summary:
+      'The protocol NDO is not bootstrapped yet, and a new NDO does not yet write the mandatory dependency link or the group anchor. The zome only has a comment seam for that work.',
+    details: [
+      'REQ-OVN-PROTO-01 — bootstrap the protocol NDO when a network goes live.',
+      'REQ-OVN-PROTO-02 — anchor it in every group.',
+      'REQ-OVN-PROTO-03 — HardLink it from every NDO at creation.'
+    ],
+    docRef: 'ovn-license-integration.md REQ-OVN-PROTO-01–03'
+  },
+  'ovn-benefit-pool': {
+    id: 'ovn-benefit-pool',
+    group: 'license',
+    icon: '💧',
+    title: 'Benefit redistribution',
+    tooltip: 'Inflows can be recorded. The upstream pool does not run yet.',
+    summary:
+      'A benefit receipt can be stored, but recording one does not yet share currency through the Layer 1 pool or the benefit redistribution algorithm. That firing is a Phase B seam in the zome.',
+    details: [
+      'REQ-OVN-PROTO-05 — a receipt is the trigger, and only when currency comes in.',
+      'REQ-OVN-POOL-* — the pool rate and shape are governed, not hard-coded.',
+      'REQ-OVN-L-09 and REQ-OVN-PROTO-04 — group and NDO redistribution, with the protocol NDO in the pool like any other dependency.'
+    ],
+    docRef: 'ovn-license-integration.md REQ-OVN-L-09, REQ-OVN-POOL-*'
+  },
+  'ovn-improvement': {
+    id: 'ovn-improvement',
+    group: 'license',
+    icon: '↗',
+    title: 'Improvement transfer',
+    tooltip: 'Submitting and accepting an improvement is not live.',
+    summary:
+      'A group will be able to submit signed contributions to an NDO and have them accepted or rejected, carrying provenance into the NDO graph. The coordinator functions are still a design target.',
+    details: ['REQ-OVN-L-05 — submit, decide, and transfer with provenance.'],
+    docRef: 'ovn-license-integration.md REQ-OVN-L-05'
+  },
+  'ovn-external-use': {
+    id: 'ovn-external-use',
+    group: 'license',
+    icon: '🌐',
+    title: 'External use',
+    tooltip: 'Fees, carve-outs, and the cure period are not live.',
+    summary:
+      'Use outside a peer-production relationship will be fee-bearing, with research, education, and personal carve-outs. The zome only comments the policy; there is no form for it.',
+    details: ['REQ-OVN-L-10 — sector-blind external use, de minimis, and a cure period.'],
+    docRef: 'ovn-license-integration.md REQ-OVN-L-10'
+  },
+  'ovn-intents': {
+    id: 'ovn-intents',
+    group: 'license',
+    icon: '📌',
+    title: 'Intents',
+    tooltip: 'Publishing an intent and marking a breach are not live.',
+    summary:
+      'An NDO will publish what it still needs — type, quantity, deadline — and anyone may fulfill it. A missed commitment after the grace period is a breach. The zome only has a comment seam.',
+    details: ['REQ-OVN-INTENT-* — intents on the Layer 0 hash, independent of the Layer 1 pool.'],
+    docRef: 'ovn-license-integration.md REQ-OVN-INTENT-*'
+  },
+  'ovn-placeholder-ndo': {
+    id: 'ovn-placeholder-ndo',
+    group: 'license',
+    icon: '◌',
+    title: 'Placeholder NDOs',
+    tooltip: 'A stand-in for a project outside the network is not live.',
+    summary:
+      'A placeholder NDO will name an outside dependency so flows can point at it before that project joins. The creator is not treated as a contributor. The zome only comments the seam.',
+    details: ['REQ-OVN-PLACEHOLDER-* — placeholder flag, invitation, and unclaimed-flow behavior.'],
+    docRef: 'ovn-license-integration.md REQ-OVN-PLACEHOLDER-*'
+  },
+  'ovn-asset-store': {
+    id: 'ovn-asset-store',
+    group: 'license',
+    icon: '📦',
+    title: 'Canonical package',
+    tooltip: 'The Layer 1 package pointer is not live.',
+    summary:
+      'A software NDO will point at its canonical package or repository from Layer 1. A single repository is enough for now; the version graph waits. The zome only comments the seam.',
+    details: ['REQ-OVN-ASSET-* — canonical package on Layer 1. Hardware packages wait on the hardware module.'],
+    docRef: 'ovn-license-integration.md REQ-OVN-ASSET-*'
   }
 };
+
+/** Layer 1/2 OVN seams shown under the license panel. Order is the reading order. */
+export const LICENSE_LATER_IDS = [
+  'ovn-protocol-anchor',
+  'ovn-benefit-pool',
+  'ovn-improvement',
+  'ovn-external-use',
+  'ovn-intents',
+  'ovn-placeholder-ndo',
+  'ovn-asset-store'
+] as const;
 
 export function getComingNext(id: string): ComingNextFeature | null {
   return COMING_NEXT[id] ?? null;

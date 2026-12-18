@@ -11,8 +11,12 @@
     clearFilters,
     clearTrail,
     createGroup,
+    bindLicense,
     createNdo,
     createSpecification,
+    designateSteward,
+    relicense,
+    signGrant,
     groupIdFromInvite,
     hasGroup,
     historyFor,
@@ -291,6 +295,35 @@
           initialTab={tabParam === 'resources' ? 'resources' : 'overview'}
           oninitiatorjump={handleInitiatorJump}
           onmemberjump={handleMemberJump}
+          license={rp.licenses[descriptor.hash] ?? null}
+          licenseHistory={rp.licenseHistory[descriptor.hash] ?? []}
+          steward={rp.stewards[descriptor.hash] ?? null}
+          grants={rp.grants[descriptor.hash] ?? []}
+          agentKey={MY_KEY}
+          agentName={MOCK_AGENT_NAMES.lynn}
+          onbindlicense={(kind, customName) =>
+            bindLicense(
+              descriptor.hash,
+              descriptor.resource_nature,
+              descriptor.property_regime,
+              kind,
+              customName,
+              MY_KEY,
+              MOCK_AGENT_NAMES.lynn
+            )}
+          onrelicense={(kind, customName) =>
+            relicense(
+              descriptor.hash,
+              descriptor.resource_nature,
+              descriptor.property_regime,
+              kind,
+              customName,
+              MY_KEY,
+              MOCK_AGENT_NAMES.lynn
+            )}
+          ondesignate={(input) => designateSteward(descriptor.hash, input, MY_KEY)}
+          onsigngrant={() =>
+            signGrant(descriptor.hash, descriptor.property_regime, MOCK_AGENT_NAMES.lynn)}
         />
       </div>
     {:else if view === 'ndo'}

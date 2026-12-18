@@ -10,7 +10,9 @@ export const MOCK_GROUPS: GroupDescriptor[] = [
     ndoHashes: [
       'uhC0kVX5k7dL2mPqRsTuVwXyZaB3cDeF4gHiJkLm',
       'uhC0kAb3cDeF4gHiJkLmNoPqRsTuVwXy',
-      'uhC0kZyXwVuTsRqPoNmLkJiHgFeDcBa9'
+      'uhC0kZyXwVuTsRqPoNmLkJiHgFeDcBa9',
+      'uhC0kDigitalNondominiumOvn01',
+      'uhC0kDigitalPrivateFirmware01'
     ]
   },
   {
